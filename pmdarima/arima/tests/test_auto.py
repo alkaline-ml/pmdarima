@@ -69,6 +69,15 @@ def test_AutoARIMA_class():
     assert_array_almost_equal(wineind, new_endog)
 
 
+def test_stepwise_skips_undefined_aicc():
+    y = np.array([2., 5., 1., 6.])
+    X = np.arange(len(y)).reshape(-1, 1)
+    model = pm.auto_arima(y, X=X, seasonal=False, d=0,
+                          start_p=1, max_p=1, start_q=0, max_q=0,
+                          information_criterion='aicc')
+    assert np.isfinite(model.aicc())
+
+
 def test_corner_cases():
     with pytest.raises(ValueError):
         pm.auto_arima(wineind, error_action='some-bad-string')
