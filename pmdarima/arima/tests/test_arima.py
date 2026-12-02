@@ -63,6 +63,15 @@ def series_with_dt_index(n):
     return pd.Series(range(n), index=time_column)
 
 
+@pytest.mark.parametrize('nobs', [4, 5])
+def test_aicc_without_enough_observations(nobs):
+    y = np.array([2., 5., 1., 6., 3.])[:nobs]
+    X = np.arange(nobs).reshape(-1, 1)
+    model = ARIMA(order=(1, 0, 0), suppress_warnings=True).fit(y, X=X)
+    assert model.df_model() == 4
+    assert model.aicc() == np.inf
+
+
 def test_basic_arma():
     arma = ARIMA(order=(0, 0, 0), suppress_warnings=True)
     preds = arma.fit_predict(y)  # fit/predict for coverage

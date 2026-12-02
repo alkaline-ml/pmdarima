@@ -118,16 +118,13 @@ def ARMAtoMA(ar, ma, max_deg):
     return ema
 
 
-def _aicc(model_results, nobs, add_constant):
+def _aicc(model_results, nobs):
     """Compute the corrected Akaike Information Criterion"""
-    aic = model_results.aic
-
-    # SARIMAX counts the constant in df_model if there was an intercept, so
-    # only add one if no constant was included in the model
     df_model = model_results.df_model
-    if add_constant:
-        add_constant += 1  # add one for constant term
-    return aic + 2. * df_model * (nobs / (nobs - df_model - 1.) - 1.)
+    denominator = nobs - df_model - 1
+    if denominator <= 0:
+        return np.inf
+    return model_results.aic + 2. * df_model * (df_model + 1.) / denominator
 
 
 def _append_to_endog(endog, new_y):
@@ -1006,7 +1003,6 @@ class ARIMA(BaseARIMA):
         """
         return self.arima_res_.aic
 
-    # TODO: this looks like it's implemented on statsmodels' master
     @if_has_delegate('arima_res_')
     def aicc(self):
         """Get the AICc, the corrected Akaike Information Criterion:
@@ -1020,19 +1016,13 @@ class ARIMA(BaseARIMA):
         Returns
         -------
         aicc : float
-            The AICc
+            The AICc, or infinity if ``nobs <= df_model + 1``.
 
         References
         ----------
         .. [1] https://en.wikipedia.org/wiki/Akaike_information_criterion#AICc
         """
-        # FIXME:
-        # this code should really be added to statsmodels. Rewrite
-        # this function to reflect other metric implementations if/when
-        # statsmodels incorporates AICc
-        return _aicc(self.arima_res_,
-                     self.nobs_,
-                     not self.with_intercept)
+        return _aicc(self.arima_res_, self.nobs_)
 
     @if_delegate_has_method('arima_res_')
     def arparams(self):

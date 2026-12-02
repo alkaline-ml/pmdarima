@@ -432,7 +432,7 @@ class OCSBTest(_SeasonalStationarityTest):
         "bic": lambda fit: fit.bic,
         # TODO: confirm False for add_constant, since the model fit contains
         #   . a constant term
-        "aicc": lambda fit: _aicc(fit, fit.nobs, False),
+        "aicc": lambda fit: _aicc(fit, fit.nobs),
     }
 
     def __init__(self, m, lag_method="aic", max_lag=3):
