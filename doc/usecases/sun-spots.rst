@@ -220,8 +220,9 @@ it will learn the lambda transformation parameter:
     :alt: Box-Cox transformed Time Series
 
 
-However, the Box-Cox transformation seems to work very well as a means to normalize the data!
-In fact, a test of normality shows overwhelmingly that this is a normal distribution:
+The Box-Cox transformation appears to reduce skew, but that does not establish
+normality. The small p-value from SciPy's normality test is evidence against
+its null hypothesis of a normal distribution, not in favor of it:
 
 .. code-block:: python
 
