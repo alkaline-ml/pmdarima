@@ -305,7 +305,8 @@ class ARIMA(BaseARIMA):
         and use as validation examples. The model will not be fit on these
         samples, but the observations will be added into the model's ``endog``
         and ``exog`` arrays so that future forecast values originate from the
-        end of the endogenous vector. See :func:`update`.
+        end of the endogenous vector. The refit preserves the index of a
+        Pandas ``Series`` input. See :func:`update`.
 
         For instance::
 
@@ -597,6 +598,7 @@ class ARIMA(BaseARIMA):
         cv_samples = None
         cv_exog = None
         if cv:
+            full_y, full_X = y, X
             cv_samples = y[-cv:]
             y = y[:-cv]
 
@@ -622,7 +624,12 @@ class ARIMA(BaseARIMA):
             # If we compute out of sample scores, we have to now update the
             # observed time points so future forecasts originate from the end
             # of our y vec
-            self.update(cv_samples, cv_exog, **fit_args)
+            if isinstance(full_y, pd.Series):
+                # Reuse the original data rather than concatenating ndarrays
+                # in update(), which would discard the time index.
+                self._refit(full_y, full_X, cv, **fit_args)
+            else:
+                self.update(cv_samples, cv_exog, **fit_args)
         else:
             self.oob_ = np.nan
             self.oob_preds_ = None
@@ -969,21 +976,19 @@ class ARIMA(BaseARIMA):
             # Just so it's in the namespace
             X_prime = None
 
+        self._refit(y, X_prime, n_samples, maxiter=maxiter, **kwargs)
+        return self
+
+    def _refit(self, y, X, n_samples, maxiter=None, **fit_args):
         # This is currently arbitrary... but it's here to avoid accidentally
         # overfitting a user's model. Would be nice to find some papers that
         # describe the best way to set this.
         if maxiter is None:
             maxiter = max(5, n_samples // 10)
 
-        # Get the model parameters, then we have to "fit" a new one. If you're
-        # reading this source code, don't panic! We're not just fitting a new
-        # arbitrary model. Statsmodels does not handle patching new samples in
-        # very well, so we seed the new model with the existing parameters.
-        params = model_res.params
-        self._fit(y, X_prime, start_params=params, maxiter=maxiter, **kwargs)
-
-        # Behaves like `fit`
-        return self
+        # Seed the fit on the expanded sample with the existing parameters.
+        params = self.arima_res_.params
+        self._fit(y, X, start_params=params, maxiter=maxiter, **fit_args)
 
     @if_delegate_has_method('arima_res_')
     def aic(self):
