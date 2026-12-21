@@ -229,7 +229,8 @@ _AUTO_ARIMA_DOCSTR = \
         and use as validation examples. The model will not be fit on these
         samples, but the observations will be added into the model's ``endog``
         and ``exog`` arrays so that future forecast values originate from the
-        end of the endogenous vector.
+        end of the endogenous vector. The refit preserves the index of a
+        Pandas ``Series`` input.
 
         For instance::
 

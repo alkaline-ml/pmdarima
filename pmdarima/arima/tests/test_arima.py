@@ -211,6 +211,36 @@ def test_with_oob_and_X(as_pd, scoring):
     arima.oob()
 
 
+@pytest.mark.parametrize('with_exog', [False, True])
+@pytest.mark.parametrize('as_series', [False, True])
+def test_auto_arima_with_oob_preserves_input_type(with_exog, as_series):
+    index = pd.date_range('2024-01-01', periods=34, freq='D')
+    rng = RandomState(42)
+    endog = rng.normal(size=32)
+    exog = rng.normal(size=(34, 1)) if with_exog else None
+    if as_series:
+        endog = pd.Series(endog, index=index[:32])
+        if exog is not None:
+            exog = pd.DataFrame(exog, index=index, columns=['x'])
+
+    model = auto_arima(
+        endog, X=None if exog is None else exog[:32],
+        start_p=0, start_q=0, max_p=1, max_q=1, d=0, seasonal=False,
+        out_of_sample_size=4, suppress_warnings=True,
+    )
+    forecast = model.predict(n_periods=2,
+                             X=None if exog is None else exog[32:])
+
+    assert forecast.dtype == np.float64
+    if as_series:
+        assert isinstance(forecast, pd.Series)
+        pd.testing.assert_index_equal(forecast.index, index[32:])
+        pd.testing.assert_index_equal(model.oob_preds_.index, index[28:32])
+    else:
+        assert isinstance(forecast, np.ndarray)
+        assert isinstance(model.oob_preds_, np.ndarray)
+
+
 def test_with_oob():
     # show we can fit with CV (kinda)
     arima = ARIMA(order=(2, 1, 2),
