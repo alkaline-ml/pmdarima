@@ -473,6 +473,9 @@ class Pipeline(BaseEstimator):
             if isinstance(transformer, BaseEndogTransformer):
                 y_pred, Xt = transformer.inverse_transform(y_pred, Xt)
                 if return_conf_int:
+                    # The underlying forecast may return a read-only view.
+                    if not conf_ints.flags.writeable:
+                        conf_ints = conf_ints.copy()
                     # inverse transform of Xt is irrelevant to y
                     # so only transform it once
                     conf_ints[:, 0], _ = transformer.inverse_transform(

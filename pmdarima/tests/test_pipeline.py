@@ -10,7 +10,7 @@ from pmdarima.datasets import load_wineind
 from pmdarima.datasets._base import load_date_example
 import numpy as np
 
-from numpy.testing import assert_array_almost_equal
+from numpy.testing import assert_allclose, assert_array_almost_equal
 import pytest
 
 rs = np.random.RandomState(42)
@@ -147,6 +147,35 @@ def test_pipeline_behavior():
 
     # And that the fourier transformer was updated properly...
     assert pipeline.steps_[0][1].n_ == wineind.shape[0]
+
+
+@pytest.mark.parametrize("method, kwargs", [
+    ("predict", {"n_periods": 3}),
+    ("predict_in_sample", {"start": 5, "end": 7}),
+])
+def test_inverse_transform_readonly_conf_ints(method, kwargs, monkeypatch):
+    pipeline = Pipeline([
+        ("log", LogEndogTransformer()),
+        ("arima", ARIMA(order=(1, 0, 0))),
+    ]).fit(train)
+    predict = getattr(pipeline, method)
+    est = pipeline.steps_[-1][1]
+    original = getattr(est, method)
+
+    def predict_readonly(*args, **kwargs):
+        forecast, intervals = original(*args, **kwargs)
+        intervals = intervals.copy()
+        intervals.setflags(write=False)
+        return forecast, intervals
+
+    monkeypatch.setattr(est, method, predict_readonly)
+    raw_forecast, raw_intervals = predict(
+        return_conf_int=True, inverse_transform=False, **kwargs)
+    forecast, intervals = predict(return_conf_int=True, **kwargs)
+
+    assert not raw_intervals.flags.writeable
+    assert_allclose(forecast, np.exp(raw_forecast))
+    assert_allclose(intervals, np.exp(raw_intervals))
 
 
 @pytest.mark.parametrize('pipeline', [
