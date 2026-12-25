@@ -50,6 +50,17 @@ def test_decompose_happy_path(x, type_, m, filter_):
     assert_almost_equal(x, reconstructed_x)
 
 
+@pytest.mark.parametrize("m", [4, 7])
+def test_decompose_seasonal_alignment(m):
+    # A dip on the last day of each cycle must stay on that day.
+    cycle = np.ones(m) * m
+    cycle[-1] = 0
+    x = np.tile(cycle, 4)
+    result = decompose(x, "additive", m)
+    assert_almost_equal(result.seasonal, x - cycle.mean())
+    assert_almost_equal(result.random[m:-m], 0)
+
+
 def test_decompose_corner_cases():
     with pytest.raises(ValueError):
         decompose(ausbeer, 'dummy_type', 4, None),  # bad `type_`

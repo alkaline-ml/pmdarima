@@ -128,8 +128,9 @@ def decompose(x, type_, m, filter_=None):
 
     # Determine the seasonal effect of the signal
     m_arr = np.reshape(detrend, (num_seasons, m))
-    seasonal = np.nanmean(m_arr, axis=0).tolist()
-    seasonal = np.array(seasonal[half_m:] + seasonal[:half_m])
+    seasonal = np.nanmean(m_arr, axis=0)
+    # Detrending starts at half_m, so shift back to the original time axis.
+    seasonal = np.roll(seasonal, half_m)
     temp = seasonal
     for i in range(m_arr.shape[0]):
         seasonal = np.concatenate((seasonal, temp))
