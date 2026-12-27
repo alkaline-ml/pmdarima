@@ -9,6 +9,17 @@ in your production environment, it's time to save your ARIMA to disk.
 Pmdarima models can be serialized with ``pickle`` or ``joblib``, just as with
 most other python objects:
 
+.. warning::
+
+    ``pickle`` and ``joblib`` rebuild an object by executing the instructions
+    stored inside the serialized file, so **loading a model file runs whatever
+    code that file contains**. A maliciously crafted ``.pkl`` can execute
+    arbitrary commands the moment it is loaded, before you call any method on
+    the model. Only deserialize models that you created yourself or obtained
+    from a fully trusted, authenticated source; never load a pmdarima model
+    received over a network or from an untrusted third party. This is a
+    property of Python serialization in general, not of pmdarima specifically.
+
 .. code-block:: python
 
     from pmdarima.arima import auto_arima
