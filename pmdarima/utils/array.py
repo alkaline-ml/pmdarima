@@ -163,7 +163,7 @@ def check_endog(
         Data type of result. If None, the dtype of the input is preserved.
         If "numeric", dtype is preserved unless array.dtype is object.
 
-    copy : bool, optional (default=False)
+    copy : bool, optional (default=True)
         Whether a forced copy will be triggered. If copy=False, a copy might
         still be triggered by a conversion.
 
