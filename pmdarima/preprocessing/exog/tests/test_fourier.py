@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import numpy as np
-from numpy.testing import assert_array_almost_equal
+from numpy.testing import assert_allclose, assert_array_almost_equal
 
 from pmdarima.preprocessing.exog import FourierFeaturizer
 from pmdarima.compat.pytest import pytest_error_str
@@ -80,6 +80,38 @@ class TestFourierREquivalency:
             # Test a bad forecast (X dim does not match n_periods dim)
             with pytest.raises(ValueError):
                 trans.transform(y, np.random.rand(5, 3), n_periods=2)
+
+
+def test_fourier_terms_long_series():
+    # The phase error of the terms must not grow with the length of the series
+    n = 100000
+    m = 24
+    trans = FourierFeaturizer(m=m, k=3)
+    _, xreg = trans.fit_transform(np.zeros(n))
+
+    # one full period at the start and one at the end
+    assert_allclose(xreg.values[:m], xreg.values[-m - n % m:n - n % m],
+                    atol=1e-8)
+
+
+@pytest.mark.parametrize('m', [2, 4, 12])
+def test_zero_sine_term_is_dropped(m):
+    # sin(pi * t) is 0 for every t. R drops it, too:
+    #   > ncol(fourier(ts(rnorm(48), f=12), K=6))
+    #   [1] 11
+    y = np.zeros(4 * m)
+    trans = FourierFeaturizer(m=m).fit(y)
+    _, xreg = trans.transform(y)
+    _, xreg_test = trans.transform(y, n_periods=3)
+
+    assert xreg.shape == (4 * m, m - 1)
+    assert xreg_test.shape == (3, m - 1)
+    assert xreg.columns[-1] == 'FOURIER_C%i-%i' % (m, m // 2 - 1)
+    assert 'FOURIER_S%i-%i' % (m, m // 2 - 1) not in xreg.columns
+
+    # Together with an intercept the terms are full rank
+    exog = np.column_stack([np.ones(4 * m), xreg.values])
+    assert np.linalg.matrix_rank(exog) == m
 
 
 def test_hyndman_blog():

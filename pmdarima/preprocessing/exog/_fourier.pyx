@@ -23,7 +23,7 @@ np.import_array()
 
 cpdef double[:, :] C_fourier_terms(double[:] p, double[:] times):
     cdef INTP i, j, k = p.shape[0], n = times.shape[0], m
-    cdef float v
+    cdef double v
 
     cdef double [:, :] X = cvarray(shape=(k * 2, n),
                                    itemsize=sizeof(double),

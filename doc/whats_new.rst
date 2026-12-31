@@ -7,6 +7,11 @@ What's new in pmdarima
 As new releases of pmdarima are pushed out, the following list (introduced in
 v0.8.1) will document the latest features.
 
+v2.2.0 (unreleased)
+-------------------
+
+* Compute the terms of ``FourierFeaturizer`` in double precision, and drop the sine term that is zero everywhere when ``k == m / 2``, as R does
+
 `v2.1.1 <https://alkaline-ml.com/pmdarima/2.1.1>`_
 --------------------------------------------------
 
