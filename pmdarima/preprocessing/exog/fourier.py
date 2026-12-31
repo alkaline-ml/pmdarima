@@ -56,8 +56,10 @@ class FourierFeaturizer(BaseExogFeaturizer, UpdatableMixin):
     k : int, optional (default=None)
         The number of sine and cosine terms (each) to include. I.e., if ``k``
         is 2, 4 new features will be generated. ``k`` must not exceed ``m/2``,
-        which is the default value if not set. The value of ``k`` can be
-        selected by minimizing the AIC.
+        which is the default value if not set. If ``k`` is exactly ``m/2``, the
+        last sine term is zero everywhere and is left out, so ``m - 1``
+        features will be generated. The value of ``k`` can be selected by
+        minimizing the AIC.
 
     prefix : str or None, optional (default=None)
         The feature prefix
@@ -104,13 +106,13 @@ class FourierFeaturizer(BaseExogFeaturizer, UpdatableMixin):
     def _get_feature_names(self, X):
         pfx = self._get_prefix()
         # E.g., ['FOURIER_S12-0', 'FOURIER_C12-0', ...]
-        return [
-            '%s_%s%i-%i' % (
-                pfx,
-                "S" if i % 2 == 0 else "C",
-                self.m,
-                i // 2)
-            for i in range(X.shape[1])]
+        names = [
+            '%s_%s%i-%i' % (pfx, s, self.m, i)
+            for i in range(self.k_)
+            for s in ("S", "C")]
+        if 2 * self.k_ == self.m:
+            del names[-2]  # see transform
+        return names
 
     def fit(self, y, X=None):
         """Fit the transformer
@@ -203,6 +205,12 @@ class FourierFeaturizer(BaseExogFeaturizer, UpdatableMixin):
         # last n_periods rows in the matrix we've created
         if n_periods:
             X_fourier = X_fourier[-n_periods:, :]
+
+        # When k == m / 2 the last sine term is sin(pi * t), which is zero for
+        # every t. All that is left of it is rounding error, so, like R, we
+        # drop that column.
+        if 2 * self.k_ == self.m:
+            X_fourier = np.delete(X_fourier, -2, axis=1)
 
         X = self._safe_hstack(X, X_fourier)
         return y, X
